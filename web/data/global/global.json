@@ -1,0 +1,16 @@
+{
+  "img": "mars_global.png",
+  "w": 2048,
+  "h": 1024,
+  "lat_min": -90,
+  "lat_max": 90,
+  "lon_min": -180,
+  "lon_max": 180,
+  "imagery": "mars_imagery.png",
+  "source": "MOLA MEGDR 128 px/deg (MGS-M-MOLA-5-MEGDR-L3-V1.0, NASA GSFC), tiles megt{00n,44n,44s,88n}{000,090,180,270}hb; colorized relief + hillshade, poles beyond +/-88 deg filled from the edge rows. Imagery layer mars_imagery.png: Viking Orbiter MDIM 2.1 grayscale global mosaic (Mars_Viking_MDIM21_Mosaic_global_232m, USGS Astrogeology, real visible-light surface imagery, 231.5 m/px native) Height layer mars_height.png: MOLA MEGDR 128 px/deg areoid-referenced elevations (GMM-3 areoid), warped to 2048x1024 int16, poles beyond +/-88 deg edge-row filled; packed 16-bit RG.",
+  "height": "mars_height.png",
+  "height_range": [
+    -8131,
+    21136
+  ]
+}

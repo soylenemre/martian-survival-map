@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MarsWalk Atlas</title>
+  <meta name="description" content="MarsWalk Atlas — Hyper-local EVA route planner for the first Marswalk. Real NASA/HiRISE data.">
+  <meta property="og:title" content="MarsWalk Atlas">
+  <meta property="og:description" content="Plan a safe Mars EVA with real NASA terrain data, 3D globe, route optimization and safety analysis.">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔴</text></svg>">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="splash">
+  <h1>MarsWalk Atlas</h1>
+  <p class="splash-sub">Loading NASA terrain data…</p>
+  <div class="splash-bar"><div class="splash-fill" id="splash-fill"></div></div>
+</div>
+<div id="app">
+
+  <aside id="panel">
+    <header class="head">
+      <div>
+        <h1>MarsWalk Atlas</h1>
+        <p class="tag" data-i18n="tagline"></p>
+      </div>
+      <div class="head-btns">
+        <button id="btn-lang" class="chip" title="EN / TR" aria-label="Switch language">TR</button>
+        <button id="btn-mars" class="chip" data-i18n="marsBtn" aria-label="Open Mars globe">Mars</button>
+        <button id="btn-3d" class="chip" data-i18n="terrBtn" title="3D terrain" aria-label="3D terrain view"></button>
+        <button id="btn-hud" class="chip hot" data-i18n="hud" aria-label="HUD mode"></button>
+      </div>
+    </header>
+
+    <div id="banner" class="banner" hidden data-i18n="demoBanner"></div>
+
+    <section>
+      <h2 data-i18n="secStops"></h2>
+      <div id="stops"></div>
+      <div class="row">
+        <button id="btn-add" class="btn" data-i18n="addStop" aria-label="Add stop"></button>
+        <button id="btn-setstart" class="btn" data-i18n="setStart" aria-label="Set route start"></button>
+      </div>
+      <div class="row">
+        <button id="btn-plan" class="btn primary" data-i18n="planBtn" aria-label="Plan EVA route"></button>
+        <button id="btn-clear" class="btn" data-i18n="clearBtn" aria-label="Clear route"></button>
+      </div>
+    </section>
+
+    <section id="results" hidden>
+      <h2 data-i18n="secResults"></h2>
+      <div id="verdict" class="verdict"></div>
+      <dl id="metrics" class="metrics"></dl>
+      <ul id="warnings" class="warnings"></ul>
+      <h3 data-i18n="rOrder"></h3>
+      <ol id="order" class="order"></ol>
+      <h3 data-i18n="profile"></h3>
+      <canvas id="profile" height="150" role="img" aria-label="Route elevation profile"></canvas>
+      <div class="row">
+        <button id="btn-json" class="btn" data-i18n="exportJson" aria-label="Export JSON"></button>
+        <button id="btn-csv" class="btn" data-i18n="exportCsv" aria-label="Export CSV"></button>
+      </div>
+    </section>
+
+    <section>
+      <h2 data-i18n="secLayers"></h2>
+      <div id="layers"></div>
+    </section>
+
+    <section>
+      <details>
+        <summary><h2 style="display:inline" data-i18n="secParams"></h2></summary>
+        <div id="params"></div>
+        <label class="prm check"><input type="checkbox" id="p-loop"><span data-i18n="pLoop"></span></label>
+        <label class="prm"><span data-i18n="pDose"></span>
+          <input type="number" id="p-doseRate" min="0" step="0.01"><span></span></label>
+        <label class="prm"><span data-i18n="pSpe"></span>
+          <select id="p-spe">
+            <option value="1" data-i18n="speQuiet"></option>
+            <option value="3" data-i18n="speMod"></option>
+            <option value="10" data-i18n="speStorm"></option>
+        </select><span></span></label>
+        <p class="note" id="swstatus"></p>
+        <p class="note" data-i18n="assumptionNote"></p>
+      </details>
+    </section>
+
+    <section class="links">
+      <h2 data-i18n="secLinks"></h2>
+      <ul id="links"></ul>
+      <p class="note" id="srcnote"></p>
+    </section>
+  </aside>
+
+  <button id="btn-collapse" aria-label="Toggle panel" title="Toggle panel">◂</button>
+
+  <main id="mapwrap">
+    <div id="map" role="application" aria-label="Mars terrain map"></div>
+    <div id="statusbar"></div>
+    <div id="readout"></div>
+    <div id="compass"><svg viewBox="0 0 48 48" aria-hidden="true"><polygon points="24,4 28,20 24,17 20,20" fill="#E4574C"/><polygon points="24,44 20,28 24,31 28,28" fill="#EFE6DA" opacity=".5"/><circle cx="24" cy="24" r="1.5" fill="#A89684"/><text x="24" y="3" text-anchor="middle" fill="#E4574C" font-size="7" font-family="system-ui">N</text></svg></div>
+    <div id="minimap"><canvas id="minimap-cv"></canvas><div class="minimap-label">OVERVIEW</div><div class="minimap-viewport"></div></div>
+    <div id="floatcard" hidden></div>
+    <div id="measure-result" hidden></div>
+    <div id="legend"></div>
+    <div id="hudcard" hidden></div>
+    <div id="scrub" hidden>
+      <div id="timeline"></div>
+      <div class="scrub-row">
+        <button id="btn-play" class="chip" aria-label="Play walk simulation">▶</button>
+        <input type="range" id="scrub-range" min="0" max="0" value="0" aria-label="Walk simulation scrub" aria-valuetext="">
+        <span id="scrub-label"></span>
+      </div>
+    </div>
+    <div id="marsview" hidden>
+      <div id="mars3d"></div>
+      <div id="marsmap"></div>
+      <div id="marspanel">
+        <h3 data-i18n="marsTitle"></h3>
+        <p class="note" data-i18n="marsHelp"></p>
+        <div id="marsmissing" class="banner" hidden data-i18n="marsMissing"></div>
+        <div class="mars-coords">
+          <label><span data-i18n="marsLat"></span><input type="number" id="mars-lat" step="0.0001" min="-90" max="90" placeholder="-4.74"></label>
+          <label><span data-i18n="marsLon"></span><input type="number" id="mars-lon" step="0.0001" min="-180" max="180" placeholder="137.4"></label>
+          <label><span data-i18n="marsSize"></span><input type="number" id="mars-size" min="1" max="200" step="1" value="30"><span>km</span></label>
+        </div>
+        <div class="row">
+          <button id="btn-area" class="btn primary" data-i18n="loadArea" disabled aria-label="Load study area"></button>
+          <button id="btn-cmd" class="btn" data-i18n="copyCmd" aria-label="Copy python command"></button>
+        </div>
+        <p class="note" id="marsstatus"></p>
+      </div>
+      <div class="mars-attr">NASA/MOLA</div>
+      <button id="btn-mars-close" class="chip hot" title="✕" aria-label="Close Mars view">✕</button>
+      <div id="marsbase" hidden>
+        <button id="btn-base-relief" class="chip" data-i18n="marsBaseRelief" aria-label="Relief basemap"></button>
+        <button id="btn-base-surface" class="chip" data-i18n="marsBaseSurface" aria-label="Surface basemap"></button>
+      </div>
+    </div>
+    <div id="terrview" hidden>
+      <div id="terr3d"></div>
+      <button id="btn-terr-close" class="chip hot" title="✕" aria-label="Close 3D view">✕</button>
+    </div>
+    <div id="toast" hidden></div>
+  </main>
+
+</div>
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="vendor/three/three.classic.js"></script>
+<script src="js/globe.classic.js"></script>
+<script src="js/terrain3d.classic.js"></script>
+<script src="data/grid.js"></script>
+<script src="js/config.js"></script>
+<script src="js/viewshed.js"></script>
+<script src="js/planner.js"></script>
+<script src="js/app.js"></script>
+<script src="js/onboarding.js"></script>
+<div id="kbd-overlay">
+  <div class="kbd-box">
+    <h3>Keyboard Shortcuts</h3>
+    <div class="kbd-row"><span>Toggle panel</span><kbd>[</kbd></div>
+    <div class="kbd-row"><span>Plan route</span><kbd>P</kbd></div>
+    <div class="kbd-row"><span>HUD mode</span><kbd>H</kbd></div>
+    <div class="kbd-row"><span>Mars globe</span><kbd>M</kbd></div>
+    <div class="kbd-row"><span>3D terrain</span><kbd>T</kbd></div>
+    <div class="kbd-row"><span>Play/pause</span><kbd>Space</kbd></div>
+    <div class="kbd-row"><span>Measure tool</span><kbd>R</kbd></div>
+    <div class="kbd-row"><span>Split view</span><kbd>S</kbd></div>
+    <div class="kbd-row"><span>This overlay</span><kbd>?</kbd></div>
+    <div class="kbd-row"><span>Close / cancel</span><kbd>Esc</kbd></div>
+  </div>
+</div>
+
+<nav class="mobile-tabs" aria-label="Mobile navigation">
+  <button data-tab="map" class="active" aria-label="Map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 6v16l7-4 8 4 7-4V2l-7 4-8-4-7 4z"/></svg>Map</button>
+  <button data-tab="stops" aria-label="Stops"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 0 0-8 8c0 5.4 8 12 8 12s8-6.6 8-12a8 8 0 0 0-8-8z"/></svg>Stops</button>
+  <button data-tab="layers" aria-label="Layers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>Layers</button>
+  <button data-tab="plan" aria-label="Plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Plan</button>
+</nav>
+</body>
+</html>

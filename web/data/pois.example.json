@@ -1,0 +1,14 @@
+[
+  {
+    "id": "hab", "type": "habitat", "name": "Habitat (landing site)",
+    "row": 150, "col": 20,
+    "desc": "Crew habitat. Every route starts and ends here."
+  },
+  {
+    "id": "box1", "type": "geology", "name": "Boxwork ridge cluster",
+    "row": 60, "col": 140,
+    "desc": "Why this place matters for the crew, in one or two sentences.",
+    "sci": "Science objective (shown in the stop popup)",
+    "photo": { "url": null, "caption": "Add the URL of a rover image taken near this stop, then reload" }
+  }
+]

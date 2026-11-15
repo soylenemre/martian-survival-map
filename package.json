@@ -1,0 +1,12 @@
+{
+  "name": "marswalk-atlas",
+  "version": "1.0.0",
+  "description": "Hyper-local EVA route planner for the first Marswalk (NASA Space Apps 2026: Interplanetary Survival Guide - Martian Map)",
+  "private": true,
+  "scripts": {
+    "demo-data": "python3 tools/make_demo_grid.py",
+    "test": "node --test tests/planner.test.js && python3 -m unittest tests/test_tools.py",
+    "serve": "python3 -m http.server 8000 --directory web",
+    "serve:area": "python3 tools/serve_area.py"
+  }
+}
